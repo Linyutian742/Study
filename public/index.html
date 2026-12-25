@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知芽 · 人教版单元讲解</title>
+<style>html,body{margin:0;height:100%;font:14px/1.8 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#4B556B;background:linear-gradient(135deg,#EEF2FF,#E8FBF5);display:grid;place-items:center}</style>
+</head>
+<body>
+<div>正在进入学习工作台… <a href="./ai-learning-design.html">电脑版</a> / <a href="./mobile.html">手机版</a></div>
+<script>
+/* 与本地测试后端一致的 UA 分发口径，改由边缘静态页完成：零 Worker 调用。
+   ?desktop=1 强制电脑版，原有功能保留。 */
+var mobile=/Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|Windows Phone/i.test(navigator.userAgent);
+var force=/[?&]desktop=1/.test(location.search);
+location.replace((force||!mobile)?'./ai-learning-design.html':'./mobile.html');
+</script>
+</body>
+</html>

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知芽 · AI 辅助学习舱 — 设计方案与高保真原型</title>
+<style>
+:root{
+  --primary:#4F6BFF; --primary-2:#7C8CFF; --teal:#00C2A8; --orange:#FF9F43;
+  --pink:#FF6B8B; --purple:#9B6BFF; --ink:#1E2740; --sub:#6B7694; --mute:#98A2BC;
+  --bg:#EAF1FF; --line:rgba(255,255,255,.88); --card:rgba(255,255,255,.72); --shadow:0 12px 38px rgba(49,72,150,.13);
+  --glass:rgba(255,255,255,.52); --glass2:rgba(255,255,255,.34); --soft:rgba(79,107,255,.11);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit;outline:none;border:none;background:none;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(79,107,255,.22);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Header ---------- */
+.topbar{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:26px;padding:0 26px;position:sticky;top:0;z-index:50}
+.logo{display:flex;align-items:center;gap:10px;min-width:190px}
+.logo-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--teal));display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;box-shadow:0 6px 16px rgba(79,107,255,.3)}
+.logo-txt b{font-size:17px;letter-spacing:.5px}
+.logo-txt span{display:block;font-size:10px;color:var(--mute);letter-spacing:1.4px;margin-top:-3px}
+.nav{display:flex;gap:4px;flex:1}
+.nav button{padding:9px 15px;border-radius:10px;font-size:13.5px;color:var(--sub);font-weight:600;transition:.2s}
+.nav button:hover{background:#F2F5FF;color:var(--primary)}
+.nav button.on{background:linear-gradient(135deg,#EEF1FF,#E9F9F6);color:var(--primary)}
+.search{display:flex;align-items:center;gap:8px;background:#F5F7FC;border:1px solid var(--line);border-radius:11px;padding:8px 12px;width:230px}
+.search input{width:100%;font-size:13px;background:transparent}
+.search input::placeholder{color:var(--mute)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#FFD9A8,#FF9F43);display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff}
+.badge-dev{font-size:11px;color:var(--primary);background:#EEF1FF;border-radius:20px;padding:4px 10px;font-weight:700}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1560px;margin:0 auto;padding:22px 26px 60px}
+.view{display:none;animation:fade .28s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.page-head h1{font-size:23px;letter-spacing:-.3px}
+.page-head p{color:var(--sub);font-size:13px;margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:5px 11px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--sub);font-weight:600}
+.chip b{color:var(--primary)}
+
+/* ---------- Grade strip ---------- */
+.grade-strip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow);flex-wrap:wrap}
+.grade-strip .lbl{font-size:12px;color:var(--mute);font-weight:700;margin-right:4px}
+.stage-tag{font-size:11px;color:var(--primary);background:#EEF1FF;padding:3px 9px;border-radius:8px;margin-right:8px;font-weight:700}
+.grade-btn{width:38px;height:38px;border-radius:11px;background:#F5F7FC;font-weight:700;color:var(--sub);font-size:14px;transition:.18s;border:1px solid transparent}
+.grade-btn:hover{background:#EEF1FF;color:var(--primary)}
+.grade-btn.on{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 5px 14px rgba(79,107,255,.32)}
+.grade-strip .split{width:1px;height:24px;background:var(--line);margin:0 6px}
+.hint-line{font-size:12px;color:var(--mute);margin-left:auto;display:flex;align-items:center;gap:6px}
+
+/* ---------- Workbench 3 columns ---------- */
+.wb{display:grid;grid-template-columns:272px minmax(0,1fr) 328px;gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid var(--line)}
+.panel-h b{font-size:14px}
+.panel-h span{font-size:11px;color:var(--mute)}
+.pad{padding:14px 16px}
+
+/* left */
+.subject-list{display:flex;flex-direction:column;gap:3px;padding:10px}
+.subj{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;font-size:13px;font-weight:600;color:var(--sub);transition:.16s;text-align:left;width:100%}
+.subj:hover{background:#F5F7FC}
+.subj.on{background:#EEF1FF;color:var(--primary)}
+.subj .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:#F2F5FC;flex:none}
+.subj.on .ic{background:#fff}
+.subj .cnt{margin-left:auto;font-size:10.5px;color:var(--mute);font-weight:600}
+.subj .opt{font-size:9px;color:var(--orange);border:1px solid #FFE3C2;border-radius:5px;padding:0 4px}
+.tree{padding:4px 10px 14px;max-height:560px;overflow:auto}
+.unit{border-top:1px solid var(--soft)}
+.unit:first-child{border-top:none}
+.unit-h{display:flex;align-items:center;gap:8px;padding:10px 6px;font-size:12.5px;font-weight:700;width:100%;text-align:left}
+.unit-h .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex:none}
+.vol-tag{font-size:9.5px;color:var(--primary);background:#EEF1FF;border-radius:5px;padding:1px 5px;font-weight:800;flex:none}
+.unit-h .pct{margin-left:auto;font-size:10.5px;color:var(--mute);font-weight:600}
+.unit-h .caret{font-size:10px;color:var(--mute);transition:.2s}
+.unit.closed .caret{transform:rotate(-90deg)}
+.unit.closed .kp-list{display:none}
+.bar{height:4px;border-radius:4px;background:var(--glass2);margin:0 6px 8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--primary),var(--teal))}
+.kp-list{padding:0 0 8px 18px}
+.kp{display:block;width:100%;text-align:left;font-size:12px;color:var(--sub);padding:5px 8px;border-radius:7px;border-left:2px solid var(--soft);transition:.15s;line-height:1.45}
+/* 左栏：单元目录 + 每单元讲什么（内容只在左栏显示） */
+.unit-i{display:block;width:100%;text-align:left;padding:9px 9px 10px;border-radius:10px;
+  border:1px solid transparent;border-left:2px solid var(--soft);margin-bottom:5px;transition:.15s;background:rgba(255,255,255,.32)}
+.unit-i:hover{background:rgba(255,255,255,.75);border-left-color:var(--primary)}
+.unit-i.on{background:#EEF1FF;border-left-color:var(--primary);border-color:rgba(79,107,255,.18)}
+.ui-h{display:block;font-size:12px;font-weight:700;color:var(--sub);line-height:1.45}
+.unit-i.on .ui-h{color:var(--primary)}
+.ui-v{display:inline-block;font-size:9.5px;font-weight:800;color:var(--primary);background:#EEF1FF;
+  border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.ui-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  font-size:10.5px;color:var(--mute);line-height:1.6;margin-top:4px}
+.unit-i.on .ui-s{color:#6B7694}
+.step .n{background:linear-gradient(135deg,#EEF1FF,#E4FBF5);letter-spacing:.2px}
+.one-line .pick{display:inline-block;font-size:10px;font-weight:800;color:#fff;
+  background:linear-gradient(135deg,var(--primary),var(--teal));border-radius:5px;padding:2px 8px;margin-right:9px;vertical-align:2px}
+.volstat{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;background:#fff;min-width:132px}
+.volstat b{font-size:12px;color:var(--primary)}
+.volstat span{font-size:11px;color:var(--mute)}
+.volstat.tip{background:linear-gradient(135deg,#F3F6FF,#F0FBF8);border-color:#E4EBFF;flex:1}
+.volstat.tip b{font-size:11px}
+
+.kp:hover{color:var(--primary);border-left-color:var(--primary);background:#F7F9FF}
+.kp.on{color:var(--primary);border-left-color:var(--primary);background:#EEF1FF;font-weight:700}
+
+/* center */
+.crumb{font-size:11.5px;color:var(--mute);padding:14px 18px 0}
+.crumb b{color:var(--primary)}
+.kp-head{padding:12px 18px 14px;display:flex;align-items:flex-start;gap:14px;border-bottom:1px solid var(--line)}
+.kp-head h2{font-size:20px;letter-spacing:-.3px}
+.kp-head .tags{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.tag{font-size:10.5px;padding:3px 9px;border-radius:6px;background:#F2F5FC;color:var(--sub);font-weight:600}
+.tag.g{background:#E8FAF5;color:#00997F}
+.tag.o{background:#FFF3E4;color:#D97B18}
+.mastery{margin-left:auto;text-align:center;flex:none}
+.mastery .ring{width:62px;height:62px;border-radius:50%;background:conic-gradient(var(--teal) 0 68%,rgba(255,255,255,.55) 68% 100%);display:grid;place-items:center}
+.mastery .ring i{width:48px;height:48px;background:#fff;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;color:var(--primary)}
+.mastery small{font-size:10px;color:var(--mute);display:block;margin-top:4px}
+.sec{padding:16px 18px;border-bottom:1px solid var(--soft)}
+.sec:last-child{border-bottom:none}
+.sec-t{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;margin-bottom:10px}
+.sec-t .sq{width:4px;height:14px;border-radius:3px;background:var(--primary)}
+.sec-t .ai{font-size:9.5px;background:linear-gradient(135deg,var(--primary),var(--teal));color:#fff;padding:2px 7px;border-radius:5px;font-weight:700}
+.one-line{background:linear-gradient(135deg,#F3F6FF,#F0FBF8);border:1px solid #E4EBFF;border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.8}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{background:#F8FAFE;border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+.step .n{font-size:10px;font-weight:800;color:var(--primary);background:#EEF1FF;display:inline-block;padding:2px 7px;border-radius:5px;margin-bottom:6px}
+.step p{font-size:12px;color:var(--sub);line-height:1.65}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.mini h4{font-size:12px;margin-bottom:6px}
+.mini p{font-size:12px;color:var(--sub);line-height:1.7}
+.mini.warn{background:#FFF9F2;border-color:#FFEBD3}
+.mini.warn h4{color:#D97B18}
+.action-row{display:flex;gap:9px;flex-wrap:wrap;padding:14px 18px}
+.btn{padding:9px 15px;border-radius:10px;font-size:12.5px;font-weight:700;background:#F2F5FC;color:var(--sub);transition:.18s}
+.btn:hover{background:#E9EEFF;color:var(--primary)}
+.btn.pri{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;box-shadow:0 5px 14px rgba(79,107,255,.25)}
+.btn.teal{background:linear-gradient(135deg,#00C2A8,#3BD9B4);color:#fff}
+.heat{display:flex;flex-wrap:wrap;gap:7px}
+.heat-cell{width:74px;border:1px solid var(--line);border-radius:9px;padding:8px 6px;text-align:center;background:#fff}
+.heat-cell .hm{font-size:10px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heat-cell .hv{font-size:15px;font-weight:800;margin-top:2px}
+.heat-cell .hb{height:3px;border-radius:3px;background:var(--glass2);margin-top:5px;overflow:hidden}
+.heat-cell .hb i{display:block;height:100%}
+
+/* right AI */
+.ai-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#F6F8FF,#F1FBF8)}
+.ai-ava{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--teal));display:grid;place-items:center;color:#fff;font-size:17px;box-shadow:0 5px 14px rgba(79,107,255,.25)}
+.ai-head b{font-size:13.5px}
+.ai-head small{display:block;font-size:10.5px;color:var(--teal)}
+.mode-pill{margin-left:auto;font-size:10px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 9px;color:var(--sub);font-weight:700}
+.chat{padding:14px;height:330px;overflow:auto;display:flex;flex-direction:column;gap:11px}
+.msg{max-width:92%;padding:10px 12px;border-radius:13px;font-size:12.3px;line-height:1.75}
+.msg.a{background:#F4F7FE;border:1px solid var(--line);border-top-left-radius:4px;align-self:flex-start}
+.msg.u{background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;align-self:flex-end;border-top-right-radius:4px}
+.msg .who{font-size:10px;color:var(--primary);font-weight:800;display:block;margin-bottom:3px}
+.msg.a ul{padding-left:16px;margin-top:4px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px}
+.quick button{font-size:11px;padding:6px 10px;border-radius:8px;background:#F2F5FC;color:var(--sub);font-weight:600;border:1px solid var(--line)}
+.quick button:hover{background:#EEF1FF;color:var(--primary);border-color:#C9D4FF}
+.ask-box{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.ask-box input{flex:1;background:#F5F7FC;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.ask-box button{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--teal));color:#fff;font-size:15px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px}
+.stat{background:#F8FAFE;border:1px solid var(--line);border-radius:11px;padding:10px;text-align:center}
+.stat b{font-size:18px;color:var(--primary);display:block}
+.stat small{font-size:10px;color:var(--mute)}
+.task{padding:0 14px 16px}
+.task-i{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--soft);font-size:12px}
+.task-i .ck{width:16px;height:16px;border-radius:5px;border:1.5px solid #CFD9EC;flex:none}
+.task-i.done .ck{background:var(--teal);border-color:var(--teal);color:#fff;display:grid;place-items:center;font-size:10px}
+.task-i.done span{color:var(--mute);text-decoration:line-through}
+.task-i .t{margin-left:auto;font-size:10.5px;color:var(--mute)}
+
+/* ---------- Panorama ---------- */
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.stat-card:after{content:"";position:absolute;right:-18px;top:-18px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stat-card b{font-size:30px;letter-spacing:-1px;display:block;position:relative}
+.stat-card small{font-size:12px;color:var(--sub);position:relative}
+.stat-card i{font-style:normal;font-size:11px;color:var(--teal);font-weight:700;display:block;margin-top:6px;position:relative}
+.matrix{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.mx-row{display:grid;grid-template-columns:110px repeat(9,1fr);border-bottom:1px solid var(--line)}
+.mx-row:last-child{border-bottom:none}
+.mx-row.head{background:#F8FAFF;font-size:11.5px;font-weight:800;color:var(--sub)}
+.mx-c{padding:10px 8px;border-right:1px solid var(--soft);font-size:11.5px;text-align:center}
+.mx-c:last-child{border-right:none}
+.mx-row.head .mx-c{color:var(--ink)}
+.mx-name{padding:10px 12px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;border-right:1px solid var(--soft)}
+.mx-name span{font-size:13px}
+.dotmark{width:9px;height:9px;border-radius:3px;display:inline-block}
+.dotmark.empty{background:var(--glass2)}
+.note{font-size:12px;color:var(--sub);background:#fff;border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:10px;padding:12px 15px;margin-top:14px;line-height:1.8}
+.exp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.exp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:var(--shadow)}
+.exp h4{font-size:13.5px;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.exp .g-tag{font-size:10px;color:var(--primary);background:#EEF1FF;padding:2px 7px;border-radius:6px}
+.exp ul{padding-left:17px;font-size:11.8px;color:var(--sub);line-height:1.9}
+
+/* ---------- AI ability view ---------- */
+.ai-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.abil{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);transition:.2s}
+.abil:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(31,54,110,.12)}
+.abil .ai-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;margin-bottom:11px}
+.abil h4{font-size:14px;margin-bottom:6px}
+.abil p{font-size:11.8px;color:var(--sub);line-height:1.75}
+.abil .flow{font-size:10.5px;color:var(--primary);background:#F2F5FF;border-radius:7px;padding:6px 9px;margin-top:10px;line-height:1.6}
+.flow-board{display:flex;align-items:stretch;gap:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px;box-shadow:var(--shadow);overflow-x:auto}
+.flow-n{flex:1;min-width:140px;text-align:center;position:relative}
+.flow-n .fc{width:44px;height:44px;border-radius:14px;background:#EEF1FF;color:var(--primary);display:grid;place-items:center;font-size:19px;margin:0 auto 8px}
+.flow-n b{font-size:12.5px;display:block}
+.flow-n small{font-size:10.5px;color:var(--mute);display:block;margin-top:3px;line-height:1.6}
+.flow-n:not(:last-child):after{content:"→";position:absolute;right:-6px;top:14px;color:#C3CEEA;font-size:17px}
+.guard{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.guard .panel{padding:18px}
+.guard h4{font-size:14px;margin-bottom:9px}
+.guard li{font-size:12px;color:var(--sub);line-height:2;margin-left:17px}
+
+/* ---------- Design spec view ---------- */
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.spec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.spec h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.spec h3 .sq{width:4px;height:15px;border-radius:3px;background:var(--teal)}
+.colors{display:flex;gap:9px;flex-wrap:wrap}
+.color{width:82px}
+.color .sw{height:46px;border-radius:10px;margin-bottom:5px}
+.color b{font-size:10.5px;display:block}
+.color small{font-size:10px;color:var(--mute)}
+.spec table{width:100%;border-collapse:collapse;font-size:12px}
+.spec td,.spec th{padding:9px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+.spec th{color:var(--mute);font-weight:700;font-size:11px}
+.spec td:first-child{font-weight:700;white-space:nowrap}
+.spec td{color:var(--sub)}
+.phase{display:flex;gap:10px;margin-top:6px}
+.phase-i{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;background:#F9FBFF}
+.phase-i .pn{font-size:10px;font-weight:800;color:var(--primary);margin-bottom:5px}
+.phase-i b{font-size:12.5px;display:block}
+.phase-i p{font-size:11px;color:var(--sub);line-height:1.7;margin-top:5px}
+
+/* ---------- 顶栏与问答组件 ---------- */
+.conn-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--sub);transition:.18s}
+.conn-btn:hover{border-color:#C9D4FF;color:var(--primary);background:#F7F9FF}
+.led{width:7px;height:7px;border-radius:50%;background:#C9D2E4;box-shadow:0 0 0 3px #EFF2F8}
+.led.ok{background:#00C2A8;box-shadow:0 0 0 3px #DFF8F2}
+.led.err{background:#FF6B6B;box-shadow:0 0 0 3px #FFE9E9}
+.led.load{background:#FF9F43;box-shadow:0 0 0 3px #FFF0DE;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.overlay{position:fixed;inset:0;background:rgba(24,34,60,.42);backdrop-filter:blur(3px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:60px 20px;overflow:auto}
+.overlay.on{display:flex}
+.modal{width:660px;max-width:100%;background:#fff;border-radius:20px;box-shadow:0 24px 70px rgba(20,35,80,.28);overflow:hidden}
+.modal-h{display:flex;align-items:center;gap:11px;padding:18px 22px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#F6F8FF,#F1FBF8)}
+.modal-h b{font-size:16px}
+.modal-h small{display:block;font-size:11px;color:var(--sub)}
+.modal-x{margin-left:auto;font-size:19px;color:var(--mute);width:30px;height:30px;border-radius:9px}
+.modal-x:hover{background:#F2F5FC;color:var(--ink)}
+.modal-b{padding:20px 22px;max-height:62vh;overflow:auto}
+.frm{margin-bottom:16px}
+.frm label{display:block;font-size:12px;font-weight:800;margin-bottom:6px}
+.frm label i{font-style:normal;color:var(--mute);font-weight:600;margin-left:6px;font-size:11px}
+.frm input,.frm select{width:100%;border:1px solid var(--line);background:#F8FAFE;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.frm input:focus,.frm select:focus{border-color:#A9B8FF;background:#fff}
+.frm .tip{font-size:11px;color:var(--mute);margin-top:6px;line-height:1.6}
+.frm2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* 简化版连接面板 */
+.modal.slim{width:470px}
+.pv.plain{border:0;padding:0;margin:0}
+.key-input{font-size:13.5px!important;padding:12px 13px!important;letter-spacing:.3px}
+.safe-note{font-size:11.5px;color:var(--mute);line-height:1.7;background:#F8FAFE;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px}
+.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.adv summary{font-size:12px;font-weight:800;color:var(--sub);cursor:pointer;list-style:none;user-select:none;padding:4px 0}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary:before{content:"▸";display:inline-block;margin-right:7px;color:var(--primary);transition:.18s}
+.adv[open] summary:before{transform:rotate(90deg)}
+.adv summary:hover{color:var(--primary)}
+.adv-b{padding-top:14px}
+.adv-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.adv-actions .btn{padding:7px 11px;font-size:11.5px}
+.adv-hint{font-size:11px;color:var(--mute);line-height:1.75}
+.adv-hint code{font-size:10.5px;color:var(--primary);background:#F2F5FF;padding:1px 5px;border-radius:4px}
+.ep-table{width:100%;border-collapse:collapse;font-size:11.8px;margin-top:6px}
+.ep-table td{padding:8px 8px;border-bottom:1px solid var(--soft);vertical-align:middle}
+.ep-table td:first-child{font-weight:700;white-space:nowrap}
+.ep-table code{font-size:11px;color:var(--primary);background:#F2F5FF;padding:2px 6px;border-radius:5px;word-break:break-all}
+.st{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.st.idle{background:#F2F5FC;color:var(--mute)}
+.st.na{background:#EEF3FA;color:#7A88A8}
+.st.busy{background:#FFF3E0;color:#C87A18}
+.core-tag,.opt-tag{font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;margin-left:5px;vertical-align:middle}
+.core-tag{background:#E4FAF4;color:#00997F}
+.opt-tag{background:#F2F5FC;color:#98A2BC}
+.pv{border-top:1px dashed var(--line);padding-top:14px;margin-top:4px}
+.st.ok{background:#E4FAF4;color:#00997F}
+.st.err{background:#FFEBEB;color:#D05050}
+.modal-f{display:flex;align-items:center;gap:9px;padding:14px 22px;border-top:1px solid var(--line);background:#FAFBFE}
+.modal-f .note2{font-size:11px;color:var(--mute);margin-right:auto;line-height:1.6}
+.probe-out{font-size:11.5px;line-height:1.8;background:#F8FAFE;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-top:12px;max-height:150px;overflow:auto;color:var(--sub)}
+.toast{position:fixed;right:24px;bottom:24px;z-index:200;background:#1E2740;color:#fff;font-size:12.5px;padding:11px 16px;border-radius:11px;box-shadow:0 12px 30px rgba(20,35,80,.28);opacity:0;transform:translateY(10px);pointer-events:none;transition:.25s}
+.toast.on{opacity:1;transform:none}
+.typing{display:inline-flex;gap:3px;align-items:center}
+.typing i{width:5px;height:5px;border-radius:50%;background:var(--primary);animation:bl 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes bl{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.api-banner{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#EEF1FF,#E9F9F6);border:1px solid #DCE6FF;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12px;line-height:1.7}
+.api-banner b{color:var(--primary)}
+.ep-card{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.ep-card h4{font-size:14px;margin-bottom:4px}
+.ep-card p.sub{font-size:11.8px;color:var(--sub);margin-bottom:12px}
+.foot{margin-top:22px;text-align:center;font-size:11.5px;color:var(--mute);line-height:1.9}
+/* 空态兜底样式：仅在教材数据为空时启用 */
+.empty{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:6px;padding:18px 14px;color:var(--sub);font-size:12.5px;line-height:1.75}
+.empty .ei{font-size:26px;opacity:.62}
+.empty b{font-size:13px;color:var(--ink)}
+.empty small{font-size:11px;color:var(--mute);line-height:1.7}
+.empty-min{padding:14px 16px;border-radius:11px;font-size:12px;color:var(--mute);
+  background:rgba(255,255,255,.42);border:1px dashed rgba(120,140,190,.35);line-height:1.7}
+.empty-tag{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:7px;
+  color:#7A88A8;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9)}
+@media(max-width:1280px){.wb{grid-template-columns:240px minmax(0,1fr) 290px}.ai-grid{grid-template-columns:repeat(3,1fr)}.exp-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ============================================================
+   视觉主题 · 柔光玻璃拟态（方案①）
+   仅覆盖视觉层；全部结构、class、id 与脚本逻辑保持不变
+   ============================================================ */
+body{
+  background:
+    radial-gradient(680px 480px at 6% 2%,rgba(79,107,255,.20),transparent 66%),
+    radial-gradient(640px 520px at 94% 96%,rgba(0,194,168,.20),transparent 66%),
+    radial-gradient(520px 400px at 62% 42%,rgba(155,107,255,.10),transparent 70%),
+    linear-gradient(135deg,#E8EEFF 0%,#EAF7F5 55%,#F4F0FF 100%);
+  background-attachment:fixed;
+}
+.topbar,.panel,.grade-strip,.chip,.stat-card,.matrix,.note,.exp,.abil,.flow-board,
+.spec,.ep-card,.conn-btn,.modal,.api-banner,.safe-note,.probe-out{
+  backdrop-filter:blur(18px) saturate(1.25);
+  -webkit-backdrop-filter:blur(18px) saturate(1.25);
+}
+.topbar{border:0;border-bottom:1px solid rgba(255,255,255,.9)}
+.panel,.grade-strip,.stat-card,.matrix,.exp,.abil,.flow-board,.spec,.ep-card,.chip,.note,.conn-btn{
+  background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:var(--shadow)
+}
+.modal{border:1px solid rgba(255,255,255,.92)}
+.panel-h,.kp-head,.sec,.ai-head,.ask-box,.mx-row,.modal-h,.modal-f,.spec td,.spec th,.ep-table td,.task-i,.unit,.adv{
+  border-color:rgba(255,255,255,.72)
+}
+.mx-c,.mx-name{border-color:rgba(255,255,255,.55)}
+.grade-strip .split{background:rgba(255,255,255,.8)}
+/* 内层小块：半透明白玻璃，保持层次 */
+.search,.grade-btn,.grade-btn:hover,.ask-box input,.frm input,.frm select,.frm input:focus,.frm select:focus,
+.probe-out,.safe-note,.step,.stat,.mini,.phase-i,.tag,.vol-tag,.stage-tag,.badge-dev,.exp .g-tag,
+.abil .flow,.step .n,.ep-table code,.adv-hint code,.st.idle,.st.na,.opt-tag,.quick button,.btn,
+.mx-row.head,.flow-n .fc,.one-line,.msg.a,.api-banner,.modal-f,.ai-head,.modal-h,.nav button.on,
+.nav button:hover,.subj:hover,.subj.on,.kp:hover,.kp.on,.conn-btn:hover,.btn:hover,.quick button:hover,
+.mode-pill,.subj .ic,.subj.on .ic,.heat-cell,.mastery .ring i,.task-i .ck{
+  background:var(--glass);border-color:rgba(255,255,255,.78)
+}
+.one-line,.msg.a,.quick button,.btn,.mini,.step,.stat,.phase-i,.search,.ask-box input,.frm input,.frm select,
+.probe-out,.safe-note,.mx-row.head,.mode-pill,.heat-cell{border:1px solid rgba(255,255,255,.8)}
+.one-line{background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(233,250,246,.52))}
+.ai-head,.modal-h{background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(233,250,246,.55))}
+.modal-f{background:rgba(255,255,255,.58)}
+.api-banner{border-color:rgba(255,255,255,.9)}
+.msg.u,.btn.pri,.btn.teal,.grade-btn.on,.logo-mark,.ai-ava,.ask-box button,.sec-t .ai{
+  box-shadow:0 6px 18px rgba(79,107,255,.26)
+}
+.mastery .ring i{box-shadow:0 2px 10px rgba(49,72,150,.1)}
+.overlay{background:rgba(24,34,60,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.toast{background:rgba(30,39,64,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+::-webkit-scrollbar-thumb{background:rgba(79,107,255,.22)}
+.note{border-left:3px solid var(--primary)}
+.dotmark.empty{background:var(--glass2);border:1px solid rgba(255,255,255,.8)}
+.grade-btn.on{background:linear-gradient(135deg,var(--primary),var(--primary-2))}
+.kp.on,.subj.on,.vol-tag,.stage-tag,.badge-dev,.exp .g-tag,.step .n,.ep-table code,.adv-hint code,.tag.g,.st.ok,.core-tag{color:var(--primary)}
+
+/* ============================================================
+   强化层 · 让「柔光玻璃」肉眼可辨（方案① 正式落地）
+   叠在上面主题层之后，统一覆盖关键视觉参数
+   ============================================================ */
+body{
+  background:
+    radial-gradient(900px 620px at 2% -8%,rgba(79,107,255,.44),transparent 62%),
+    radial-gradient(860px 640px at 100% 104%,rgba(0,194,168,.40),transparent 62%),
+    radial-gradient(700px 520px at 72% 26%,rgba(155,107,255,.28),transparent 68%),
+    radial-gradient(560px 440px at 26% 92%,rgba(255,159,67,.22),transparent 70%),
+    linear-gradient(135deg,#DEE8FF 0%,#DDF5F0 48%,#EEE6FF 100%);
+  background-attachment:fixed;
+}
+/* 玻璃后面要有可透视的纹理，模糊才有意义 */
+body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.34) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.34) 1px,transparent 1px);
+  background-size:46px 46px;opacity:.55;
+}
+.topbar{
+  background:rgba(255,255,255,.56);
+  border-bottom:1px solid rgba(255,255,255,.95);
+  box-shadow:0 6px 26px rgba(49,72,150,.10);
+}
+.panel,.grade-strip,.stat-card,.matrix,.exp,.abil,.flow-board,.spec,.ep-card,.chip,.note,.conn-btn{
+  background:rgba(255,255,255,.60);
+  border:1px solid rgba(255,255,255,.96);
+  box-shadow:0 14px 42px rgba(49,72,150,.16);
+}
+.modal{background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.98)}
+.modal-h,.ai-head{background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(224,248,242,.60))}
+.modal-f{background:rgba(255,255,255,.62)}
+.mx-row.head{background:rgba(255,255,255,.46)}
+.search,.ask-box input,.frm input,.frm select,.probe-out,.safe-note,.step,.stat,.mini,.phase-i,
+.tag,.vol-tag,.stage-tag,.badge-dev,.quick button,.btn,.mode-pill,.heat-cell,.one-line,.msg.a{
+  background:rgba(255,255,255,.52);
+  border:1px solid rgba(255,255,255,.88);
+}
+.one-line{background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(214,247,238,.58))}
+.msg.u{box-shadow:0 8px 22px rgba(79,107,255,.30)}
+.grade-btn,.grade-btn:hover{background:rgba(255,255,255,.52)}
+.grade-btn.on{background:linear-gradient(135deg,var(--primary),var(--primary-2))}
+.page-head h1{
+  background:linear-gradient(92deg,#243B8F 0%,var(--primary) 46%,#008C86 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.badge-dev{box-shadow:inset 0 0 0 1px rgba(255,255,255,.9)}
+.overlay{background:rgba(28,38,72,.40);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-mark">知</div>
+    <div class="logo-txt"><b>知芽 · AI 学习舱</b><span>GRADES 1–9 · KNOWLEDGE COPILOT</span></div>
+  </div>
+  <div class="nav" id="nav">
+    <button class="on" data-v="v-work">学习工作台</button>
+    <button data-v="v-pano">知识全景</button>
+    <button data-v="v-ai">AI 能力设计</button>
+    <button data-v="v-spec">设计规范</button>
+  </div>
+  <div class="search">🔍 <input id="globalSearch" placeholder="搜教材单元 / 学科"></div>
+  <span class="badge-dev" id="backendBadge">教材内容版 · 无学习数据</span>
+  <div class="avatar">学</div>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ VIEW 1 : 学习工作台 ============ -->
+  <div class="view on" id="v-work">
+    <div class="page-head">
+      <div><h1>学习工作台</h1><p>最新版人教版 / 统编（人教社）· 年级 → 学科 → 册别 → 教材单元；<b>每个单元只写教材讲内容，不含学习数据</b>。</p></div>
+      <span class="chip">📚 人教版 <b id="chipStat">—</b></span>
+    </div>
+
+    <div class="grade-strip" id="gradeStrip"></div>
+
+    <div class="wb">
+      <!-- LEFT -->
+      <div class="panel">
+        <div class="panel-h"><b>学科与单元目录</b><span id="treeMeta">—</span></div>
+        <div class="subject-list" id="subjectList"></div>
+        <div class="tree" id="unitTree"></div>
+      </div>
+
+      <!-- CENTER -->
+      <div class="panel">
+        <div class="crumb" id="crumb">—</div>
+        <div class="kp-head">
+          <div>
+            <h2 id="kpTitle">—</h2>
+            <div class="tags" id="kpTags"></div>
+          </div>
+          <div class="mastery" id="volBadge"><small>册别</small></div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><span class="sq"></span>所选单元的讲解<span class="ai">教材内容</span></div>
+          <div class="one-line" id="oneLine">—</div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><span class="sq"></span>本单元内容辨析与易错提醒<span class="ai">教材内容 · 非学习数据</span></div>
+          <div class="steps" id="steps"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><span class="sq"></span>单元内容与教材口径</div>
+          <div class="grid2">
+            <div class="mini"><h4>🧩 单元内容要点</h4><p id="example">—</p></div>
+            <div class="mini warn"><h4>📕 教材版本说明</h4><p id="pitfall">—</p></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><span class="sq"></span>前后单元衔接<span class="ai">教材顺序</span></div>
+          <div class="grid2">
+            <div class="mini"><h4>⬅️ 前一单元</h4><p id="prevK">—</p></div>
+            <div class="mini"><h4>➡️ 后一单元</h4><p id="nextK">—</p></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><span class="sq"></span>本册册别与单元数</div>
+          <div class="heat" id="heat"></div>
+        </div>
+        <div class="action-row">
+          <button class="btn pri" onclick="askAI('讲讲这个')">✨ 让 AI 讲一遍</button>
+          <button class="btn teal" onclick="askAI('这个单元讲了哪些内容')">📝 单元内容梳理</button>
+          <button class="btn" onclick="askAI('和前后单元有什么联系')">🔎 前后单元联系</button>
+          <button class="btn" onclick="askAI('换个说法讲这个单元')">🗓️ 换个说法</button>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div>
+        <div class="panel">
+          <div class="ai-head">
+            <div class="ai-ava">✦</div>
+            <div><b>小芽 · AI 学习伙伴</b><small>● 已加载人教版单元讲解</small></div>
+            <span class="mode-pill">引导模式</span>
+          </div>
+          <div class="chat" id="chat"></div>
+          <div class="quick">
+            <button onclick="askAI('讲讲这个')">讲讲这个</button>
+            <button onclick="askAI('换个说法')">换个说法</button>
+            <button onclick="askAI('这个单元讲了哪些内容')">单元内容梳理</button>
+            <button onclick="askAI('本册还有哪些单元')">本册单元</button>
+            <button onclick="askAI('和前后单元有什么联系')">前后单元联系</button>
+          </div>
+          <div class="ask-box"><input id="askInput" placeholder="问任何 1–9 年级的问题…"><button onclick="sendAsk()">➤</button></div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-h"><b>本册教材信息</b><span>仅教材内容</span></div>
+          <div class="stat-row">
+            <div class="stat"><b id="stKp">0</b><small>本册单元数</small></div>
+            <div class="stat"><b id="stAcc">0</b><small>本年级学科数</small></div>
+            <div class="stat"><b id="stMin">0</b><small>全学段单元数</small></div>
+          </div>
+          <div class="task" id="taskList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ VIEW 2 : 知识全景 ============ -->
+  <div class="view" id="v-pano">
+    <div class="page-head">
+      <div><h1>知识全景 · 人教版 × 1–9 年级</h1><p>教材统一按人教版 / 统编（人教社）编排。科目随年级递增：7 年级 7 科、8 年级 8 科、9 年级 9 科；未开设的年级留白，不补启蒙课、不混版本。</p></div>
+      <span class="chip">🗺️ 人教版 · 按册别组织 · 7→8→9 科递进</span>
+    </div>
+    <div class="stats4" id="panoStats"></div>
+    <div class="matrix" id="matrix"></div>
+    <div class="note">
+      <b>教材内容版 v0.6：</b>已写入最新版人教版 / 统编（人教社）九科各册<b>教材单元讲解内容</b>；页面不含掌握度、错题、学习画像等学习行为数据。下方矩阵为人教版 / 广东中考课表的开课口径。<br><br><b>人教版 / 广东中考课表口径：</b>语文、数学、道德与法治一至九年级贯通；英语自 3 年级起（人教 PEP 三年级起点）。<b>7 年级起共 7 科</b>：语文、数学、英语、道法、历史、地理、生物学；<b>8 年级加物理共 8 科</b>；<b>9 年级加化学共 9 科</b>。地理、生物学按人教版只在七、八年级设册，八年级末参加结业考试，九年级不再新授——九年级该两科仅保留<b>「结业回顾」单元</b>（册别标为「结业回顾」，非新授课），用于回看与梳理。实心点＝该年级该科有教材册，空白＝不开设；每个单元均标注册别与讲解内容。学段按「六三」学制 2223 划分。[citation:1][citation:2][citation:10][citation:11][citation:12]</div>
+    <div class="exp-grid" id="expGrid"></div>
+  </div>
+
+  <!-- ============ VIEW 3 : AI 能力设计 ============ -->
+  <div class="view" id="v-ai">
+    <div class="page-head">
+      <div><h1>AI 能力设计 · 不代写答案，只搭脚手架</h1><p>八项能力围绕「诊断 → 讲解 → 练习 → 反馈 → 规划」闭环，输出限定在该年级实际开设科目与对应知识点内，避免超纲与直接给答案。</p></div>
+      <span class="chip">🤖 知识库约束 + 学段约束</span>
+    </div>
+    <div class="ai-grid" id="aiGrid"></div>
+    <div class="flow-board" id="flowBoard"></div>
+
+    <div class="guard">
+      <div class="panel">
+        <h4>🛡️ 学习有效性与安全约束</h4>
+        <ul>
+          <li>引导模式默认开启：先反问、给提示，最后才给完整推导；可在家长端切换为「详解模式」</li>
+          <li>回答严格限定在当前年级课标范围内，超前内容标注「拓展（超纲）」并折叠</li>
+          <li>每个结论可回溯到知识点 ID 与教材单元，杜绝无来源生成</li>
+          <li>错题归因到「概念 / 方法 / 计算 / 审题」四类，而非只判对错</li>
+          <li>不收集与学习无关的个人信息，对话仅用于生成学习画像</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h4>📐 知识点的数据模型（每个知识点一条记录）</h4>
+        <ul>
+          <li><b>定位：</b>grade / subject / unit / kp_id / 学段 / 课标要求层级（了解·理解·掌握·运用）</li>
+          <li><b>内容：</b>本单元讲什么、本单元内容辨析与易错提醒、教材版本说明、前后单元衔接、册别单元数</li>
+          <li><b>关系：</b>前置知识点、后续知识点、跨学科关联、常见错因标签</li>
+          <li><b>学情：</b>掌握度、最近练习时间、错误次数、遗忘曲线预测复习点</li>
+          <li><b>生成：</b>AI 按 kp_id + 掌握度动态生成讲解与题目，内容层与学情层解耦</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ VIEW 4 : 设计规范 ============ -->
+  <div class="view" id="v-spec">
+    <div class="page-head">
+      <div><h1>设计规范与落地路线</h1><p>人教版分年级科目版视觉语言、组件规则、信息架构与分期实现，确认后即可进入正式开发。</p></div>
+      <span class="chip">🎨 Design System v0.1</span>
+    </div>
+    <div class="spec-grid">
+      <div class="spec">
+        <h3><span class="sq"></span>色彩与气质</h3>
+        <p style="font-size:12px;color:var(--sub);margin-bottom:13px">清爽、专注、有成长感；低龄段不幼稚，初中段不沉闷。主色用于操作与选中，青绿用于「已掌握/正向反馈」，橙用于「待复习/提醒」。</p>
+        <div class="colors" id="colors"></div>
+        <p style="font-size:11.5px;color:var(--mute);margin-top:13px">字体：PingFang SC / 微软雅黑 / WenQuanYi Micro Hei；正文 14px / 行高 1.6；标题 20–23px 负字距；圆角 16–20px；阴影 0 12px 38px rgba(49,72,150,.13)；柔光玻璃拟态：半透明磨砂卡片 + 靛蓝青绿弥散光晕 + 细白描边。</p>
+      </div>
+      <div class="spec">
+        <h3><span class="sq"></span>页面与信息架构</h3>
+        <table>
+          <tr><th>层级</th><th>说明</th></tr>
+          <tr><td>L0 全局</td><td>年级切换器、全局搜索、AI 伙伴入口、学习画像常驻</td></tr>
+          <tr><td>L1 工作台</td><td>三栏：知识树 / 知识点主卡 / AI 对话 + 画像</td></tr>
+          <tr><td>L2 知识全景</td><td>9 年级 × 人教版科目开课矩阵，7/8/9 年级依次 7/8/9 科</td></tr>
+          <tr><td>L3 专项</td><td>练习与错题本、测评报告、学习计划、家长/教师看板</td></tr>
+          <tr><td>L4 教材单元</td><td>单元名 / 册别 / 本单元讲什么 / 本册单元目录 / 前后单元衔接，按人教版册别组织</td></tr>
+        </table>
+        <p style="font-size:11.5px;color:var(--mute);margin-top:12px">交互原则：任何页面 ≤2 次点击可达任一知识点；切换年级保留学科上下文；AI 始终知道「当前在看哪个知识点」。</p>
+      </div>
+      <div class="spec">
+        <h3><span class="sq"></span>技术路线建议</h3>
+        <table>
+          <tr><th>层</th><th>选型</th></tr>
+          <tr><td>前端</td><td>单页应用（本原型为单文件 HTML，零依赖可直接打开）</td></tr>
+          <tr><td>知识库</td><td>人教版册别 → 单元 → 知识点三级表 + 向量检索，双索引保证「可回溯」</td></tr>
+          <tr><td>问答层</td><td>边缘侧问答 + 人教版册别 / 当前教材单元讲解内容 / 学段作为约束上下文</td></tr>
+          <tr><td>学情层</td><td>预留能力：掌握度与错因标签（本版未写入任何学习行为数据）</td></tr>
+          <tr><td>内容运营</td><td>先按单元批量导入知识点骨架，再由 AI 补齐讲解与例题</td></tr>
+        </table>
+      </div>
+      <div class="spec">
+        <h3><span class="sq"></span>分期落地</h3>
+        <div class="phase">
+          <div class="phase-i"><div class="pn">P0 · 已交付</div><b>设计原型</b><p>四视图高保真原型 + 1–9 年级知识骨架 + 交互可点</p></div>
+          <div class="phase-i"><div class="pn">P1</div><b>知识库填充</b><p>按人教版各册目录补齐讲解、例题、易错与前后置关系</p></div>
+          <div class="phase-i"><div class="pn">P2 · 已接入</div><b>小芽问答</b><p>答疑、出题、批改、错因诊断、计划生成</p></div>
+          <div class="phase-i"><div class="pn">P3</div><b>学情闭环（预留）</b><p>掌握度热力图、遗忘复习、家长与教师看板；本版未写入学习数据</p></div>
+        </div>
+        <p style="font-size:11.5px;color:var(--mute);margin-top:14px">已按最新版人教版 / 统编（人教社）教材目录写入各册单元讲解内容；不含掌握度、错题、练习记录等学习数据，AI 回答依据当前单元讲解内容生成。</p>
+      </div>
+    </div>
+    <div class="foot">知芽 · AI 辅助学习舱 · 设计方案与高保真原型<br>教材版本：人民教育出版社（人教版 / 统编版）· 知识覆盖口径参照《义务教育课程方案（2022 年版）》<br><a href="mobile.html" style="color:var(--primary);font-weight:800;text-decoration:none">📱 切换到手机版排版</a></div>
+  </div>
+
+ </div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./shared.js"></script>
+<script src="./bridge.js"></script>
+<script>
+/* 手机访问自动切换到手机版排版；?desktop=1 或手动选电脑版时不再跳转 */
+(function(){
+  try{
+    var ua=navigator.userAgent||'';
+    var narrow=Math.min(window.innerWidth,window.screen.width||9999)<=768;
+    var mobile=/Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger|Windows Phone/i.test(ua)
+              || (narrow && ('ontouchstart' in window || navigator.maxTouchPoints>0));
+    var force=location.search.indexOf('desktop=1')>=0 || sessionStorage.getItem('zhiya_desktop')==='1';
+    if(mobile && !force)location.replace('mobile.html');
+  }catch(e){}
+})();
+/* =========================================================
+   1. 知识骨架数据
+   格式：[单元名, 掌握度, "知识点|知识点|..."]
+   ========================================================= */
+const META = {
+  '语文':['📖','#FF7A59'],'数学':['🔢','#4F6BFF'],'英语':['🔤','#00C2A8'],'道德与法治':['⚖️','#9B6BFF'],
+  '科学':['🔬','#2FA8FF'],'物理':['🧲','#4F6BFF'],'化学':['⚗️','#00C2A8'],'生物学':['🌱','#37C26B'],
+  '历史':['🏛️','#E29A3C'],'地理':['🌏','#2FA8FF'],'信息科技':['💻','#7C8CFF'],
+  '体育与健康':['🏃','#FF7A59'],'艺术':['🎨','#FF6B8B'],'劳动':['🛠️','#E29A3C'],'综合实践活动':['🧭','#9B6BFF']
+};
+
+/* 人教版 / 统编（人教社）教材知识骨架。
+   格式：[单元名, 掌握度, "知识点|...", 册别]，册别对应人教版教材上下册 / 全一册。
+   开课年级对齐人教版与广东中考课表：英语 3 起（PEP 三年级起点）；
+   7 年级起开设历史、地理、生物学（共 7 科）；8 年级加物理（8 科）；9 年级加化学（9 科）。
+   地理、生物学在八年级末结业考试，九年级仅保留「结业回顾」单元（非新授、人教版无九年级册）。
+   小学段不设物理 / 化学 / 历史 / 地理 / 生物学，也不设 1–2 年级英语。 */
+const SUBJECTS = ["语文", "数学", "英语", "道德与法治", "历史", "地理", "生物学", "物理", "化学"];
+/* 各年级实际开设科目数：7 年级 7 科，8 年级 8 科（+物理），9 年级 9 科（+化学；地生转结业回顾） */
+const START_GRADE={'语文':1,'数学':1,'英语':3,'道德与法治':1,'历史':7,'地理':7,'生物学':7,'物理':8,'化学':9};
+const GRADE_SUBS={};
+
+
+
+/* 合成数据：按 SUBJECTS 顺序排列，无册外补单元 */
+const DATA = {};
+for(let g=1;g<=9;g++){
+  const o={};
+  SUBJECTS.forEach(sub=>{
+    if(START_GRADE[sub]>g)return;
+    const byVol=(CORE[g]||{})[sub]||{};
+    o[sub]=Object.keys(byVol).reduce((a,v)=>a.concat(byVol[v].map(x=>[x[0],x[1],v])),[]);
+  });
+  DATA[g]=o;
+}
+const BOOK_TEXT = {
+ '语文':'统编版（人教社）· 双线组元', '数学':'人教版', '英语':'人教 PEP（三年级起点）/ 人教新目标',
+ '道德与法治':'统编版（人教社）', '历史':'统编版（人教社）',
+ '地理':'人教版', '生物学':'人教版', '物理':'人教版', '化学':'人教版'
+};
+for(let g=1;g<=9;g++)GRADE_SUBS[g]=Object.keys(DATA[g]);
+
+/* ---------- 统计 ---------- */
+function unitCount(){let n=0;for(const g in DATA) n+=Object.values(DATA[g]).reduce((a,u)=>a+u.length,0);return n}
+function kpCount(){return unitCount()}
+const STAGES = {1:'第一学段 · 1–2 年级',2:'第一学段 · 1–2 年级',3:'第二学段 · 3–4 年级',4:'第二学段 · 3–4 年级',5:'第三学段 · 5–6 年级',6:'第三学段 · 5–6 年级',7:'第四学段 · 7–9 年级',8:'第四学段 · 7–9 年级',9:'第四学段 · 7–9 年级'};
+
+/* =========================================================
+   2. 工作台逻辑
+   ========================================================= */
+let G=5, S='数学', U=0, K=0;
+const $=id=>document.getElementById(id);
+
+function renderGradeStrip(){
+  let h='<span class="lbl">年级</span><span class="stage-tag" id="stageTag">'+STAGES[G]+'</span>';
+  for(let i=1;i<=9;i++) h+='<button class="grade-btn'+(i===G?' on':'')+'" onclick="setGrade('+i+')">'+i+'</button>';
+  h+='<span class="split"></span><span class="hint-line">✨ 切换年级后学科与教材单元目录联动</span>';
+  $('gradeStrip').innerHTML=h;
+}
+function setGrade(g){G=g;const subs=Object.keys(DATA[g]);if(!subs.includes(S))S=subs[0];U=0;K=0;renderAll();}
+
+function renderSubjects(){
+  const subs=Object.keys(DATA[G]);
+  $('subjectList').innerHTML=subs.map(s=>{
+    const m=META[s]||['📚','#4F6BFF'];
+    const n=DATA[G][s].length;
+    return '<button class="subj'+(s===S?' on':'')+'" onclick="setSubject(\''+s+'\')"><span class="ic">'+m[0]+'</span>'+s+'<span class="cnt">'+n+'</span></button>';
+  }).join('');
+  $('treeMeta').textContent=subs.length+' 个学科';
+}
+function setSubject(s){S=s;U=0;K=0;renderSubjects();renderTree();renderKp();applyEmpty();}
+
+/* =========================================================
+   教材内容辨析（v0.7）：只写教材内容本身容易混淆、用错的地方，
+   不含掌握度 / 错题数 / 错因标签 / 学习画像等任何学习行为数据。
+   ========================================================= */
+
+
+function renderTree(){
+  const units=DATA[G][S];
+  $('unitTree').innerHTML=units.map((u,ui)=>
+    '<button class="unit-i'+(ui===U?' on':'')+'" onclick="setKp('+ui+',0)">'
+    +'<span class="ui-h"><span class="ui-v">'+(u[2]||'')+'</span>'+esc(u[0])+'</span>'
+    +'<span class="ui-s">'+esc(u[1])+'</span></button>').join('');
+}
+function toggleUnit(ui){U=ui;K=0;renderKp();}
+function setKp(ui,ki){U=ui;K=ki;renderTree();renderKp();}
+
+function cur(){return DATA[G][S][U]||['','','']}
+function curKp(){return cur()[0]}
+
+function renderKp(){
+  const u=cur(),units=DATA[G][S];
+  const prev=U>0?units[U-1]:null, next=U<units.length-1?units[U+1]:null;
+  $('crumb').innerHTML='人教版 / <b>'+G+' 年级</b> / '+S+' / '+(u[2]||'')+' / <b>'+esc(u[0])+'</b>';
+  $('kpTitle').textContent=u[0];
+  $('kpTags').innerHTML='<span class="tag g">'+(BOOK_TEXT[S]||'人教版')+'</span><span class="tag">'+(u[2]||'')+'</span>'
+    +'<span class="tag">'+STAGES[G].split(' · ')[0]+'</span><span class="tag">当前选中单元</span>';
+  $('volBadge').innerHTML='<span class="tag g">'+(u[2]||'')+'</span><small>册别</small>';
+  /* 中间栏：所选目录的讲解 */
+  $('oneLine').innerHTML='<span class="pick">当前选中单元</span><b>'+esc(u[0])+'</b>：'+esc(u[1]);
+  /* 中间栏：本单元内容辨析 / 典型易错理解（教材内容，不含学习数据） */
+  $('steps').innerHTML=unitNotes(u,S,G,prev,next).map((n,i)=>
+    '<div class="step"><span class="n">'+['①','②','③'][i]+' '+esc(n.t)+'</span><p>'+esc(n.s)+'</p></div>').join('');
+  $('example').textContent=u[1];
+  $('pitfall').textContent=(BOOK_TEXT[S]||'人教版')+'，'+(u[2]||'')+'；按最新版人教版 / 统编（人教社）教材目录整理，个别册次为框架性表述，最终以人教社电子课本为准。';
+  $('prevK').textContent=prev?(prev[2]||'')+' · '+prev[0]:'本学科前一册内容';
+  $('nextK').textContent=next?(next[2]||'')+' · '+next[0]:'本学科后一册内容';
+  /* 中间栏：本册册别与单元数概览（不列整册目录，目录只在左栏） */
+  const vc={};units.forEach(x=>{vc[x[2]||'本册']=(vc[x[2]||'本册']||0)+1});
+  $('heat').innerHTML=Object.keys(vc).map(v=>'<div class="volstat"><b>'+esc(v)+'</b><span>'+vc[v]+' 个单元</span></div>').join('')
+    +'<div class="volstat tip"><b>'+(BOOK_TEXT[S]||'人教版')+'</b><span>本册共 '+units.length+' 个单元 · 目录与内容见左栏</span></div>';
+  $('stKp').textContent=DATA[G][S].length;
+  $('stAcc').textContent=GRADE_SUBS[G].length;
+  $('stMin').textContent=unitCount();
+  $('chipStat').textContent='9 科 · '+unitCount()+' 个教材单元 · 0 条学习数据';
+  $('taskList').innerHTML='<div class="mini" style="border:0;padding:2px 0"><h4>📖 本册共 '+units.length+' 个单元</h4><p>'
+    +esc(BOOK_TEXT[S]||'人教版')+' · '+(u[2]||'')+'。左侧目录与各单元讲什么可在左栏逐级查看；本页只写教材内容，不含掌握度、错题与学习画像等学习数据。</p></div>';
+}
+
+
+const ALL_SUBS=SUBJECTS;
+function hasSubject(g,s){ return !!(DATA[g] && DATA[g][s]); }
+function renderPano(){
+  $('panoStats').innerHTML=[
+    ['9','个年级全贯通','一至九年级 · 六三学制'],
+    [ALL_SUBS.length+'','门文化科目','人教版 / 统编（人教社）'],
+    [unitCount()+'','个教材单元','人教版 / 统编（人教社）'],
+    ['0','条学习数据','仅写入教材单元讲解内容']
+  ].map(x=>'<div class="stat-card"><b>'+x[0]+'</b><small>'+x[1]+'</small><i>'+x[2]+'</i></div>').join('');
+  const colors={};ALL_SUBS.forEach(s=>colors[s]=(META[s]||['📚','#4F6BFF'])[1]);
+  let h='<div class="mx-row head"><div class="mx-c" style="text-align:left">学科 \\ 年级</div>';
+  for(let i=1;i<=9;i++)h+='<div class="mx-c">'+i+' 年级</div>';
+  h+='</div>';
+  ALL_SUBS.forEach(s=>{
+    h+='<div class="mx-row"><div class="mx-name"><span>'+(META[s]||['📚'])[0]+'</span>'+s+'</div>';
+    for(let g=1;g<=9;g++){
+      const v=hasSubject(g,s);
+      h+='<div class="mx-c">'+(v?'<span class="dotmark" style="background:'+colors[s]+'" title="'+s+' · '+(BOOK_TEXT[s]||'人教版')+'"></span>':'<span class="dotmark empty" title="该年级不开设"></span>')+'</div>';
+    }
+    h+='</div>';
+  });
+  $('matrix').innerHTML=h;
+  const exps=[
+    ['第一学段','1–2 年级',['开设：语文、数学、道德与法治','统编语文：识字、汉语拼音、写话起步','人教数学：5以内数 → 100以内数','英语 / 历史 / 物理 / 化学 未开设']],
+    ['第二学段','3–4 年级',['英语起始：人教 PEP（三年级起点）','人教数学：大数、运算律、小数','统编语文：提问策略、神话与说明文','历史 / 物理 / 化学 未开设']],
+    ['第三学段','5–6 年级',['人教数学：分数、方程、比、圆、比例','统编语文：古典名著初读与文言文','统编道法：法治专册、宪法与公民','英语 PEP 六下进入小升初语法体系']],
+    ['第四学段','7–9 年级',['7 年级 7 科：语数英道法史地生','8 年级 8 科：再开物理（人教版）','9 年级 9 科：再开化学；地生转结业回顾','九年级中考笔试：语数英物化道法史']]
+  ];
+  $('expGrid').innerHTML=exps.map(e=>'<div class="exp"><h4>'+e[0]+'<span class="g-tag">'+e[1]+'</span></h4><ul>'+e[2].map(x=>'<li>'+x+'</li>').join('')+'</ul></div>').join('');
+}
+
+/* =========================================================
+   4. AI 能力 & 设计规范
+   ========================================================= */
+const ABIL=[
+  ['✨','分步智能讲解','按年级用语与认知水平组织语言，先类比、再推导、后总结；支持「换个说法 / 讲浅一点 / 举生活例子」。','知识点ID + 学段 → 讲解支架 → 追问确认'],
+  ['📝','自适应出题','依据掌握度与错因标签，动态生成基础 / 变式 / 综合三档题目，严格不超纲。','学情画像 → 难度控制 → 题目生成 → 校验'],
+  ['🔍','作业与错因批改','不只判对错，归因到概念、方法、计算、审题四类，并回写知识点掌握度。','作答 → 错因分类 → 画像更新 → 复习触发'],
+  ['🧭','薄弱点诊断','扫描单元热力图，定位「高频错 + 久未复习」的知识点，给出最小补救路径。','掌握度矩阵 → 遗忘曲线 → 优先队列'],
+  ['🗓️','学习计划生成','把一个目标拆成每日 8–15 分钟可执行任务，随完成情况动态调整。','目标 → 知识点序列 → 日程 → 动态重排'],
+  ['🕸️','知识图谱导航','展示前置、后续与跨学科关联，学不会时自动回退到前置知识点。','kp 关系图 → 回退推荐 → 衔接提示'],
+  ['❓','苏格拉底式追问','默认引导模式：先反问、给提示，学生尝试后再给完整推导，防止抄答案。','提问 → 提示 → 尝试 → 反馈 → 详解'],
+  ['📊','学情与家长看板','周报呈现掌握度、错因分布、投入时长与进步点，不排名、只对比自己的过去。','学情数据 → 可视化周报 → 建议']
+];
+const FLOW=[['🎯','定目标','选年级/学科/知识点'],['🧪','测一测','3 题快速摸底'],['✨','AI 讲解','分步引导而非直给'],['📝','练与批','自适应出题与错因归因'],['📈','更新画像','掌握度 + 遗忘曲线'],['🗓️','再规划','推送复习与新目标']];
+function renderAI(){
+  $('aiGrid').innerHTML=ABIL.map((a,i)=>'<div class="abil"><div class="ai-ic" style="background:'+['#EEF1FF','#E8FAF5','#FFF3E4','#F3EDFF','#E9F5FF','#EEF1FF','#FFEDF1','#E8FAF5'][i]+'">'+a[0]+'</div><h4>'+a[1]+'</h4><p>'+a[2]+'</p><div class="flow">'+a[3]+'</div></div>').join('');
+  $('flowBoard').innerHTML=FLOW.map(f=>'<div class="flow-n"><div class="fc">'+f[0]+'</div><b>'+f[1]+'</b><small>'+f[2]+'</small></div>').join('');
+}
+const COLORS=[['#4F6BFF','主色 · 操作/选中'],['#00C2A8','已掌握 · 正向'],['#FF9F43','待复习 · 提醒'],['#9B6BFF','拓展 · 跨学科'],['#F4F7FD','页面背景'],['#1E2740','正文文字']];
+function renderSpec(){$('colors').innerHTML=COLORS.map(c=>'<div class="color"><div class="sw" style="background:'+c[0]+'"></div><b>'+c[0]+'</b><small>'+c[1]+'</small></div>').join('');}
+
+/* =========================================================
+   5. 视图切换 & 启动
+   ========================================================= */
+function switchView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.v)));
+function renderAll(){renderGradeStrip();renderSubjects();renderTree();renderKp();applyEmpty();}
+
+/* ===== 初始空状态：无教材单元、无知识点、无掌握度、无演示文案 =====
+   框架（年级 / 学科 / 开课口径）、视觉与 AI 接入层保留。 */
+function E(id,html){const el=$(id);if(el)el.innerHTML=html}
+function emptyCard(icon,title,desc){
+  return '<div class="empty"><span class="ei">'+icon+'</span><b>'+title+'</b><small>'+desc+'</small></div>';
+}
+function applyEmpty(){
+  const has=DATA[G][S].length>0;
+  if(has)return;   /* 一旦导入数据，自动恢复正常渲染 */
+  E('crumb','首页 / <b>'+G+' 年级</b> / '+S+' / 暂无数据');
+  const kt=$('kpTitle');if(kt)kt.textContent='还没有知识点';
+  E('kpTags','<span class="empty-tag">初始空状态</span><span class="empty-tag">'+(BOOK_TEXT[S]||'人教版')+'</span><span class="empty-tag">'+STAGES[G].split(' · ')[0]+'</span>');
+  const vb=$('volBadge');if(vb)vb.innerHTML='<small>册别</small>';
+  E('oneLine','<div class="empty-min">暂无讲解内容。导入教材数据后，这里会按人教版册别生成讲解。</div>');
+  E('steps','<div class="empty-min">暂无分步理解内容 · 等待数据导入</div>');
+  E('example','<div class="empty-min">暂无例题 · 等待数据导入</div>');
+  const pf=$('pitfall');if(pf)pf.textContent='暂无易错记录';
+  const pk=$('prevK');if(pk)pk.textContent='暂无前置知识点';
+  const nk=$('nextK');if(nk)nk.textContent='暂无后续知识点';
+  E('heat','<div class="empty-min" style="width:100%">暂无掌握度数据 · 导入单元后显示热力图</div>');
+  E('taskList','<div class="empty-min" style="margin:0 2px">暂无学习任务 · 等待数据导入</div>');
+  E('unitTree',emptyCard('📚','暂无教材单元','当前 '+G+' 年级 · '+S+' 还没有导入任何单元与知识点。<br>框架已就位，等待数据导入。'));
+  const tm=$('treeMeta');if(tm)tm.textContent='暂无单元数据';
+  const sk=$('stKp');if(sk)sk.textContent='0';
+  const sa=$('stAcc');if(sa)sa.textContent='0';
+  const sm=$('stMin');if(sm)sm.textContent='0';
+  const cs=$('chipStat');if(cs)cs.textContent='初始空状态 · 0 单元 · 0 知识点';
+  const ch=$('chat');if(ch&&!ch.dataset.touched)ch.innerHTML='';
+  if(ch&&!ch.dataset.touched){
+    const d=document.createElement('div');d.className='msg a';
+    d.innerHTML='<span class="who">小芽 · AI 伙伴</span>目前还没有知识数据，我也不会编造演示回答。<br><br>导入教材数据后，我会按当前年级与单元内容作答。';
+    ch.appendChild(d);
+  }
+  const ps=$('panoStats');
+  if(ps&&ps.querySelectorAll('.stat-card').length>=4){
+    const cards=ps.querySelectorAll('.stat-card');
+    cards[2].querySelector('i').textContent='等待导入教材单元';
+    cards[3].querySelector('i').textContent='等待导入知识点';
+  }
+}
+renderPano();renderAll();renderAI();renderSpec();initChat();
+</script>
+</body>
+</html>
