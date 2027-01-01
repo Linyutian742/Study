@@ -1,0 +1,30 @@
+name = "zhiya-learning"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+# Static Assets：命中静态文件直接由 CF 边缘返回，不执行 Worker（零调用额度）
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Workers AI 官方绑定（无需在浏览器保存任何令牌）
+[ai]
+binding = "AI"
+
+# Durable Objects：账户 / 会话 / 教材设置 / 订单 / 会员权益真实持久化
+# SQLite 后端，部署时由 migrations 自动创建，不需要先在控制台建库、不填任何 ID
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "YingchuangDB"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["YingchuangDB"]
+
+# 以下仅为运行参数，不含任何凭证
+[vars]
+CF_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+CACHE_TTL = "86400"
+
+[observability]
+enabled = true

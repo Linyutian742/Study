@@ -1,0 +1,11 @@
+YINGCHUANG STATIC ASSET MARKER
+
+compare this file with /version.txt on your deployment
+
+index.html  0e30349dbf280ccc  162491B
+app.js  52b5f129214916a4  38931B
+shared.js  910e10c252d2ae06  96451B
+index.js  15c8af487b9d5abc  19139B
+
+If the hashes differ, the edge is serving a different Worker version
+(version skew / stale asset manifest), not broken frontend code.
